@@ -13,7 +13,7 @@ def get_args_parser():
 
     # dataset
     parser.add_argument('--n_samples', default=250000, type=int, help="number of samples to generate.")
-    parser.add_argument('--n_comp_list', nargs="+", default=[2, 3, 4, 5], type=int, help="list with possible numbers of compartments in a sample.")
+    parser.add_argument('--n_comp_list', nargs="+", default=[1, 2, 3, 4, 5], type=int, help="list with possible numbers of compartments in a sample.")
 
 
     # diffusion protocol
