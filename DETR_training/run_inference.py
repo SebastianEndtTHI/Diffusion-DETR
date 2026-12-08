@@ -80,76 +80,70 @@ def main():
 
     print(f"Using device: {device}")
 
-    for exp_name in os.listdir(experiments_dir):
-        exp_path = os.path.join(experiments_dir, exp_name)
-        if not os.path.isdir(exp_path):
+    # one folder per experiment: experiments/<data set name>[__<tag>]/ (see main_training.py)
+    for exp_name in sorted(os.listdir(experiments_dir)):
+        ds_path = os.path.join(experiments_dir, exp_name)
+        config_path = os.path.join(ds_path, "detr_config.json")
+        model_path = os.path.join(ds_path, "detr_model_last")
+        if not os.path.exists(config_path) or not os.path.exists(model_path):
+            print(f"Skipping {ds_path} (missing config or model_last)")
+            continue
+        with open(config_path, 'r') as f:
+            dataset_base = os.path.basename(json.load(f)["train_data_path"]).replace(".csv", "")
+
+        test_csv_path = os.path.join(test_data_dir, f"{dataset_base}.csv")
+        val_csv_path = os.path.join(val_data_dir, f"{dataset_base}.csv")
+
+        if not os.path.exists(test_csv_path):
+            print(f"Test data not found for {dataset_base} in {test_data_dir}")
             continue
 
-        for dataset_base in os.listdir(exp_path):
-            ds_path = os.path.join(exp_path, dataset_base)
-            if not os.path.isdir(ds_path):
-                continue
+        if not os.path.exists(val_csv_path):
+            print(f"Validation data not found for {dataset_base} in {val_data_dir}")
+            continue
 
-            config_path = os.path.join(ds_path, "detr_config.json")
-            model_path = os.path.join(ds_path, "detr_model_last")
+        print(f"Running inference for {exp_name} on {dataset_base}")
 
-            if not os.path.exists(config_path) or not os.path.exists(model_path):
-                print(f"Skipping {ds_path} (missing config or model_best)")
-                continue
+        with open(config_path, 'r') as f:
+            config_dict = json.load(f)
 
-            test_csv_path = os.path.join(test_data_dir, f"{dataset_base}.csv")
-            val_csv_path = os.path.join(val_data_dir, f"{dataset_base}.csv")
+        # Create a mock args object from the config dictionary
+        class Args:
+            pass
+        args = Args()
+        for k, v in config_dict.items():
+            setattr(args, k, v)
 
-            if not os.path.exists(test_csv_path):
-                print(f"Test data not found for {dataset_base} in {test_data_dir}")
-                continue
+        # Override specifics for inference
+        args.device = device
 
-            if not os.path.exists(val_csv_path):
-                print(f"Validation data not found for {dataset_base} in {val_data_dir}")
-                continue
+        inference_eval_dir = os.path.abspath(
+            os.path.join(os.path.dirname(__file__), "..", "evaluation", "inference_eval")
+        )
+        os.makedirs(inference_eval_dir, exist_ok=True)
 
-            print(f"Running inference for {exp_name} on {dataset_base}")
+        # Model initialization (load once, run on both splits)
+        model = models.DWI_DETR(args)
+        models.load_state_dict_compat(
+            model,
+            torch.load(model_path, map_location=device, weights_only=True)
+        )
+        model.to(device)
+        model.eval()
 
-            with open(config_path, 'r') as f:
-                config_dict = json.load(f)
+        # --- Test split ---
+        test_dataloader, test_gt_df = get_data(test_csv_path, b_size=job_args.b_size)
+        test_output_csv = os.path.join(
+            inference_eval_dir, f"test_predictions_{exp_name}.csv"
+        )
+        run_inference_on_split(model, test_dataloader, test_gt_df, device, test_output_csv)
 
-            # Create a mock args object from the config dictionary
-            class Args:
-                pass
-            args = Args()
-            for k, v in config_dict.items():
-                setattr(args, k, v)
-
-            # Override specifics for inference
-            args.device = device
-
-            inference_eval_dir = os.path.abspath(
-                os.path.join(os.path.dirname(__file__), "..", "evaluation", "inference_eval")
-            )
-            os.makedirs(inference_eval_dir, exist_ok=True)
-
-            # Model initialization (load once, run on both splits)
-            model = models.DWI_DETR(args)
-            models.load_state_dict_compat(
-                model,
-                torch.load(model_path, map_location=device, weights_only=True)
-            )
-            model.to(device)
-            model.eval()
-
-            # --- Test split ---
-            test_dataloader, test_gt_df = get_data(test_csv_path, b_size=job_args.b_size)
-            test_output_csv = os.path.join(
-                inference_eval_dir, f"test_predictions_{exp_name}_{dataset_base}.csv"
-            )
-            run_inference_on_split(model, test_dataloader, test_gt_df, device, test_output_csv)
-
-            # --- Validation split (for threshold selection) ---
-            val_dataloader, val_gt_df = get_data(val_csv_path, b_size=job_args.b_size)
-            val_output_csv = os.path.join(
-                inference_eval_dir, f"val_predictions_{exp_name}_{dataset_base}.csv"
-            )
-            run_inference_on_split(model, val_dataloader, val_gt_df, device, val_output_csv)
+        # --- Validation split (for threshold selection) ---
+        val_dataloader, val_gt_df = get_data(val_csv_path, b_size=job_args.b_size)
+        val_output_csv = os.path.join(
+            inference_eval_dir, f"val_predictions_{exp_name}.csv"
+        )
+        run_inference_on_split(model, val_dataloader, val_gt_df, device, val_output_csv)
 
 if __name__ == '__main__':
     main()

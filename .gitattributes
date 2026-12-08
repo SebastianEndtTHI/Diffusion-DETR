@@ -1,0 +1,4 @@
+# store text files with LF in the repository; checkout uses the platform default (CRLF on Windows)
+* text=auto
+# shell scripts run on the Linux cluster: always LF, also in a Windows checkout
+*.sh text eol=lf

@@ -52,3 +52,22 @@ def cfin_protocol_file():
         print(f"Protocol: {len(t)} entries (b <= {C.PROTOCOL_B_MAX:g}) written to {C.CFIN_PROTOCOL_FILE}")
     return C.CFIN_PROTOCOL_FILE
 
+
+
+def model_dir():
+    """config.MODEL_DIR, or DETR_training/experiments/<default data set of datagen/dataset.py>."""
+    if C.MODEL_DIR:
+        return C.MODEL_DIR
+    from datagen.dataset import dataset_name
+    return os.path.join(C.REPO_ROOT, "DETR_training", "experiments", dataset_name())
+
+
+def results_dir():
+    """results_invivo/<experiment (model folder)>/<data: cfin_multib or the DWI file name>/"""
+    data = "cfin_multib" if C.SOURCE == "cfin_multib" else \
+        os.path.basename(C.INVIVO_FILES["dwi"]).split(".")[0]
+    return os.path.join(C.RESULTS_ROOT, os.path.basename(os.path.normpath(model_dir())), data)
+
+
+def predictions_file():
+    return os.path.join(results_dir(), "predictions.npz")

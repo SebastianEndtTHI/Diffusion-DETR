@@ -3,7 +3,10 @@ import pandas as pd
 import numpy as np
 from tqdm import tqdm
 import argparse
+import json
 import os
+
+from datagen.dataset import N_COMP_LIST, NOISE_LEVEL, dataset_name
 
 
 
@@ -13,7 +16,7 @@ def get_args_parser():
 
     # dataset
     parser.add_argument('--n_samples', default=250000, type=int, help="number of samples to generate.")
-    parser.add_argument('--n_comp_list', nargs="+", default=[2, 3, 4, 5], type=int, help="list with possible numbers of compartments in a sample.")
+    parser.add_argument('--n_comp_list', nargs="+", default=N_COMP_LIST, type=int, help="list with possible numbers of compartments in a sample.")
 
 
     # diffusion protocol
@@ -24,7 +27,7 @@ def get_args_parser():
     parser.add_argument('--dist', default="global_uniform", type=str, help="set md/fa value distribution to 'uniform' for uniform sampling within +-3 sd's or 'gm' for normal distribution sampling")
 
     # noise level
-    parser.add_argument('--noise_level', default=0.01, type=float, help="standard deviation of gaussian noise to add to the signal.")
+    parser.add_argument('--noise_level', default=NOISE_LEVEL, type=float, help="standard deviation of gaussian noise to add to the signal.")
     
     # save path
     parser.add_argument('--save_folder_path', default="datagen/data/train/", type=str)
@@ -137,8 +140,11 @@ def main(args):
 
     # diff dirs number of signal values in diffusion protocol file
     n_diff_dirs = len(generator.direction_table)
-    file_prefix = f"comp_setup_{comp_setup}__max_n_comp_{max_n_comp}__min_n_comp_{min_n_comp}__noise_{args.noise_level}__n_signal_values_{n_diff_dirs}"
+    file_prefix = dataset_name(args.n_comp_list, args.noise_level, n_diff_dirs)
     df.to_csv(args.save_folder_path + file_prefix + ".csv", index=False)
+    with open(args.save_folder_path + file_prefix + ".json", "w") as f:          # all settings of this data set
+        json.dump(vars(args), f, indent=2)
+    print(f"Saved: {args.save_folder_path + file_prefix}.csv")
 
     # Visualization of total distribution
     try:
