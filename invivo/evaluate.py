@@ -18,7 +18,7 @@ from invivo import config as C
 from invivo import analysis as A
 from invivo import plots
 from invivo.data import to_volume
-from invivo.datasets import protocol_file
+from invivo.datasets import predictions_file, protocol_file, results_dir
 from invivo.tensor import dti_fit, load_protocol
 
 
@@ -39,9 +39,9 @@ def threshold_sweep(P, X, sigma, protocol):
 
 
 def main():
-    os.makedirs(C.RESULTS_DIR, exist_ok=True)
-    out = lambda name: os.path.join(C.RESULTS_DIR, name)
-    d = np.load(C.PREDICTIONS)
+    out = lambda name: os.path.join(results_dir(), name)
+    d = np.load(predictions_file())
+    print(f"Results: {results_dir()}")
     P, X, S0, mask, affine = d["P"], d["X"], d["S0"], d["mask"], d["affine"]
     report = json.loads(str(d["report"]))
     protocol = load_protocol(protocol_file())
@@ -51,7 +51,7 @@ def main():
 
     # 1. noise relative to S0, as the training noise (sigma = 0.01 S0 -> SNR_b0 = 100)
     if "sigma" not in d:
-        raise ValueError(f"{C.PREDICTIONS} has no noise estimate: run invivo.predict again")
+        raise ValueError(f"{predictions_file()} has no noise estimate: run invivo.predict again")
     sigma = d["sigma"].astype(float)
     snr = 1 / sigma                                            # NaN where MP-PCA gave no estimate
     sigma = np.where(np.isfinite(sigma), sigma, np.nanmedian(sigma))

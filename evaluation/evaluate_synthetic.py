@@ -9,7 +9,6 @@ precision / recall / F1 and parameter errors, an example voxel, scatter plots af
 heatmap over MD-FA and mAP by compartment size. Figures and metrics.json go to evaluation/evaluation_plots/<EXPERIMENT>/.
 """
 
-import glob
 import json
 import os
 
@@ -21,8 +20,11 @@ import matplotlib.pyplot as plt
 from scipy.optimize import linear_sum_assignment
 
 # ── settings ──────────────────────────────────────────────────────────────
-DATASET = "comp_setup_dynamic__max_n_comp_5__min_n_comp_2__noise_0.01__n_signal_values_166"
-EXPERIMENT = "paper_model_" + DATASET
+from datagen.dataset import dataset_name
+
+DATASET = dataset_name()                 # default data set of datagen/dataset.py
+TAG = ""                                 # experiment folder suffix (main_training --tag)
+EXPERIMENT = DATASET + (f"__{TAG}" if TAG else "")
 SAMPLE_IDX = 100                         # example voxel
 ND_THRESHOLDS = (0.05, 0.07, 0.1)
 MAP_EXTNC_THRESHOLD = 0.00001            # holistic PR curves: (almost) all predictions
@@ -43,14 +45,11 @@ MD_LABEL = r"Mean Diffusivity (MD) [$10^{-3} \, \mathrm{mm}^2/\mathrm{s}$]"
 # Data
 # ─────────────────────────────────────────────────────────────────────────
 def load_predictions(split):
-    pattern = os.path.join(EVAL_DIR, "inference_eval", f"{split}_predictions_{EXPERIMENT}*.csv")
-    files = glob.glob(pattern)
-    if not files:
-        raise FileNotFoundError(f"No {split} prediction CSV found matching: {pattern}. Run run_inference.py first.")
-    if len(files) > 1:
-        print(f"Warning: multiple {split} files found. Using: {files[0]}")
-    print(f"Loaded {split} predictions from: {files[0]}")
-    return pd.read_csv(files[0])
+    path = os.path.join(EVAL_DIR, "inference_eval", f"{split}_predictions_{EXPERIMENT}.csv")
+    if not os.path.exists(path):
+        raise FileNotFoundError(f"{path} not found. Run DETR_training.run_inference first.")
+    print(f"Loaded {split} predictions from: {path}")
+    return pd.read_csv(path)
 
 
 def _unit(v):

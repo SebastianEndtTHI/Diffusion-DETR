@@ -17,10 +17,11 @@ def get_args_parser():
 
 
     # paths
-    parser.add_argument('--train_data_path', default="./datagen/data/train/comp_setup_dynamic__max_n_comp_5__min_n_comp_2__noise_0.01__n_signal_values_166.csv", type=str)
-    parser.add_argument('--val_data_path', default="./datagen/data/validation/comp_setup_dynamic__max_n_comp_5__min_n_comp_2__noise_0.01__n_signal_values_166.csv", type=str)
+    parser.add_argument('--train_data_path', default=None, type=str, help="None: default data set of datagen/dataset.py.")
+    parser.add_argument('--val_data_path', default=None, type=str, help="None: default data set of datagen/dataset.py.")
 
-    parser.add_argument('--save_path', default="./DETR_training/experiments/paper_model/", type=str)
+    parser.add_argument('--save_path', default="./DETR_training/experiments/", type=str, help="the model goes to <save_path>/<data set name>[__<tag>]/.")
+    parser.add_argument('--tag', default="", type=str, help="optional suffix of the experiment folder, to keep variants trained on the same data set.")
 
     parser.add_argument('--model_path', default=None, type=str, help="path of trained model.")
 
@@ -98,9 +99,15 @@ def main(args):
 
     # Construct save paths
     import os
+    if args.train_data_path is None or args.val_data_path is None:
+        from datagen.dataset import dataset_name
+        name = dataset_name()
+        args.train_data_path = args.train_data_path or f"./datagen/data/train/{name}.csv"
+        args.val_data_path = args.val_data_path or f"./datagen/data/validation/{name}.csv"
+    print(f"Training data: {args.train_data_path}")
     # extract dataset name from train_data_path and create subfolder within save_path
     dataset_name = os.path.basename(args.train_data_path).replace(".csv", "")
-    args.save_path = os.path.join(args.save_path, dataset_name)
+    args.save_path = os.path.join(args.save_path, dataset_name + (f"__{args.tag}" if args.tag else ""))
     if not os.path.exists(args.save_path):
         os.makedirs(args.save_path)
     args.model_save_path = os.path.join(args.save_path, "detr_model")

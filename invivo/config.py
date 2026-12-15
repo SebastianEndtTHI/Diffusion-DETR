@@ -12,13 +12,11 @@ import os
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 PROTOCOL_DIR = os.path.join(REPO_ROOT, "datagen", "diffusion_protocols")
-RESULTS_DIR = os.path.join(REPO_ROOT, "results_invivo")
-PREDICTIONS = os.path.join(RESULTS_DIR, "predictions.npz")
+RESULTS_ROOT = os.path.join(REPO_ROOT, "results_invivo")   # results go to <RESULTS_ROOT>/<experiment>/<data>/
 SEED = 42
 
 # ── trained model (output of DETR_training.main_training) ───────────────
-MODEL_DIR = os.path.join(REPO_ROOT, "DETR_training", "experiments", "paper_model",
-                         "comp_setup_dynamic__max_n_comp_5__min_n_comp_2__noise_0.01__n_signal_values_166")
+MODEL_DIR = None                          # None: DETR_training/experiments/<default data set of datagen/dataset.py>
 MODEL_FILE = "detr_model_best"            # or "detr_model_last"
 # protocol the model was trained on (datagen --diff_file, default: the CFIN protocol); predict.py stops if PROTOCOL
 # differs from it
