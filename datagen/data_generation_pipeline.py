@@ -12,6 +12,9 @@ class DTIGenerator():
 
         # noise level
         self.noise_level = getattr(args, 'noise_level', 0.01)
+        # change made: noise_range should vary between 0.01 and 0.05
+        self.noise_range = getattr(args, 'noise_range', None)
+        self.last_noise_level = None
 
 
 
@@ -276,8 +279,18 @@ class DTIGenerator():
         signals, weight_list = self.get_multiKompSignal(signal_list)  
 
         # add gaussian noise to voxel signal
-        noise = np.random.normal(0, self.noise_level, signals.shape)
-        signals += noise  
+        #noise = np.random.normal(0, self.noise_level, signals.shape)
+        #signals += noise
+
+        # noiselevel per sample: random noise_range, else fixed value
+        if self.noise_range is not None:
+            noise_level = np.random.uniform(self.noise_range[0], self.noise_range[1])
+        else:
+            noise_level = self.noise_level
+        self.last_noise_level = noise_level
+
+        noise = np.random.normal(0, noise_level, signals.shape)
+        signals += noise
         
 
         # return voxel signal and metrics of each compartment

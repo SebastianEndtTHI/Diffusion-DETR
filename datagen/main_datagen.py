@@ -26,6 +26,9 @@ def get_args_parser():
     # compartments
     parser.add_argument('--dist', default="global_uniform", type=str, help="set md/fa value distribution to 'uniform' for uniform sampling within +-3 sd's or 'gm' for normal distribution sampling")
 
+    # noise range
+    parser.add_argument('--noise_range', nargs=2, default=[0.01, 0.05], type=float, help="min and max noise level; each sample gets a random noise level from this range (SNR 20-100).")
+
     # noise level
     parser.add_argument('--noise_level', default=NOISE_LEVEL, type=float, help="standard deviation of gaussian noise to add to the signal.")
     
@@ -114,6 +117,9 @@ def main(args):
         # save sample including mri signal (S), repating MD (md), FA (fa), direction (dir), and weights (w) for all compartments, and number of compartments (n_comp)
         sample.append(n_comp)
 
+        # noise level of this sample (SNR = 1 / noise_level)
+        sample.append(generator.last_noise_level)
+
         dataset.append(sample)
 
 
@@ -131,6 +137,7 @@ def main(args):
 
     # last column describes number of compartments per sample
     comp_label.append("n_comp")
+    comp_label.append("noise_level")
 
 
     # save dataset in csv file
